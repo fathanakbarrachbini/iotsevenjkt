@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TransJakarta Interactive Map — Kelompok 7C</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --red:      #E30613;
+      --red-dark: #B0040F;
+      --blue:     #004B9F;
+      --blue-mid: #1565C0;
+      --blue-lt:  #E8F0FC;
+      --navy:     #0A1628;
+      --white:    #FFFFFF;
+      --gray:     #F5F7FA;
+      --text:     #1A2340;
+      --muted:    #6B7A99;
+      --border:   #D8E2F0;
+    }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--white);
+      color: var(--text);
+      overflow-x: hidden;
+    }
+
+    /* ── NAVBAR ───────────────────────────────── */
+    nav {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+      background: rgba(10, 22, 40, 0.92);
+      backdrop-filter: blur(10px);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 2.5rem;
+      height: 60px;
+      border-bottom: 2px solid var(--red);
+    }
+    .nav-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.5rem;
+      letter-spacing: 2px;
+      color: var(--white);
+      display: flex; align-items: center; gap: 10px;
+    }
+    .nav-logo span { color: var(--red); }
+    .nav-links {
+      display: flex; gap: 2rem; list-style: none;
+    }
+    .nav-links a {
+      color: rgba(255,255,255,0.75);
+      text-decoration: none;
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover { color: var(--red); }
+
+    /* ── HERO ─────────────────────────────────── */
+    #hero {
+      position: relative;
+      min-height: 100vh;
+      background: var(--navy);
+      display: flex; align-items: center;
+      overflow: hidden;
+      padding-top: 60px;
+    }
+
+    /* Animated track lines */
+    .tracks {
+      position: absolute; inset: 0; pointer-events: none;
+      overflow: hidden;
+    }
+    .track {
+      position: absolute;
+      height: 2px;
+      background: linear-gradient(90deg, transparent 0%, rgba(227,6,19,0.4) 40%, rgba(0,75,159,0.4) 80%, transparent 100%);
+      animation: trainMove 6s linear infinite;
+    }
+    .track:nth-child(1) { top: 20%; width: 60%; animation-delay: 0s; }
+    .track:nth-child(2) { top: 38%; width: 80%; animation-delay: -2s; }
+    .track:nth-child(3) { top: 55%; width: 50%; animation-delay: -4s; }
+    .track:nth-child(4) { top: 72%; width: 70%; animation-delay: -1s; }
+    .track:nth-child(5) { top: 85%; width: 55%; animation-delay: -3s; }
+
+    @keyframes trainMove {
+      0%   { transform: translateX(-100%); opacity: 0; }
+      10%  { opacity: 1; }
+      90%  { opacity: 1; }
+      100% { transform: translateX(200%); opacity: 0; }
+    }
+
+    /* Red diagonal stripe accent */
+    .hero-stripe {
+      position: absolute;
+      right: -80px; top: -60px;
+      width: 420px; height: 110%;
+      background: linear-gradient(135deg, var(--red) 0%, var(--red-dark) 100%);
+      opacity: 0.12;
+      transform: skewX(-8deg);
+    }
+
+    .hero-content {
+      position: relative; z-index: 2;
+      max-width: 1200px; margin: 0 auto;
+      padding: 0 2.5rem;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center;
+    }
+
+    .hero-left {}
+
+    .hero-eyebrow {
+      display: inline-flex; align-items: center; gap: 8px;
+      background: rgba(227,6,19,0.15);
+      border: 1px solid rgba(227,6,19,0.4);
+      border-radius: 999px;
+      padding: 5px 14px;
+      font-size: 0.78rem;
+      color: #FF6B78;
+      font-weight: 600;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      margin-bottom: 1.4rem;
+    }
+    .hero-eyebrow::before {
+      content: '';
+      width: 8px; height: 8px;
+      background: var(--red);
+      border-radius: 50%;
+      animation: pulse 1.5s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50%       { opacity: 0.5; transform: scale(1.4); }
+    }
+
+    .hero-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(3.5rem, 7vw, 6.5rem);
+      line-height: 0.95;
+      color: var(--white);
+      letter-spacing: 1px;
+      margin-bottom: 1.4rem;
+    }
+    .hero-title .line-red   { color: var(--red); display: block; }
+    .hero-title .line-blue  { color: #4D9FFF; display: block; }
+
+    .hero-desc {
+      font-size: 1rem;
+      color: rgba(255,255,255,0.65);
+      line-height: 1.8;
+      max-width: 480px;
+      margin-bottom: 2.2rem;
+    }
+
+    .hero-badges {
+      display: flex; flex-wrap: wrap; gap: 10px;
+    }
+    .hbadge {
+      display: flex; align-items: center; gap: 7px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.15);
+      border-radius: 8px;
+      padding: 8px 14px;
+      font-size: 0.82rem;
+      color: rgba(255,255,255,0.85);
+      font-weight: 500;
+    }
+    .hbadge-dot {
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    }
+
+    /* Hero right — stat cards */
+    .hero-right {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 14px;
+    }
+    .stat-card {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 14px;
+      padding: 1.4rem 1.2rem;
+      text-align: center;
+      transition: background 0.2s, transform 0.2s;
+    }
+    .stat-card:hover {
+      background: rgba(255,255,255,0.1);
+      transform: translateY(-3px);
+    }
+    .stat-card:first-child {
+      grid-column: 1 / -1;
+      background: linear-gradient(135deg, rgba(227,6,19,0.25), rgba(0,75,159,0.25));
+      border-color: rgba(227,6,19,0.3);
+    }
+    .stat-icon { font-size: 2rem; margin-bottom: 0.5rem; }
+    .stat-val {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 2.8rem;
+      color: var(--white);
+      line-height: 1;
+    }
+    .stat-label {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.55);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-top: 4px;
+    }
+
+    /* scroll indicator */
+    .scroll-hint {
+      position: absolute; bottom: 2rem; left: 50%;
+      transform: translateX(-50%);
+      display: flex; flex-direction: column; align-items: center; gap: 6px;
+      color: rgba(255,255,255,0.35); font-size: 0.75rem; letter-spacing: 1px;
+      animation: bob 2s ease-in-out infinite;
+    }
+    .scroll-arrow { font-size: 1.2rem; }
+    @keyframes bob { 0%,100% { transform: translateX(-50%) translateY(0); } 50% { transform: translateX(-50%) translateY(6px); } }
+
+    /* ── SECTION BASE ──────────────────────────── */
+    section { padding: 5rem 2.5rem; }
+    .section-inner { max-width: 1200px; margin: 0 auto; }
+
+    .section-label {
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      color: var(--red);
+      margin-bottom: 0.6rem;
+    }
+    .section-title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(2rem, 4vw, 3rem);
+      letter-spacing: 1px;
+      color: var(--text);
+      margin-bottom: 0.8rem;
+    }
+    .section-sub {
+      font-size: 0.95rem;
+      color: var(--muted);
+      line-height: 1.7;
+      max-width: 600px;
+    }
+
+    /* ── INFO / TRANSPORT CARDS ─────────────────── */
+    #info { background: var(--gray); }
+
+    .intro-text {
+      max-width: 700px;
+      margin-bottom: 3rem;
+    }
+
+    .transport-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.4rem;
+    }
+
+    .tcard {
+      background: var(--white);
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+      transition: transform 0.22s, box-shadow 0.22s;
+    }
+    .tcard:hover {
+      transform: translateY(-5px);
+      box-shadow: 0 12px 32px rgba(0,75,159,0.12);
+    }
+
+    .tcard-header {
+      padding: 1.2rem 1.4rem 1rem;
+      display: flex; align-items: center; gap: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tcard-icon {
+      width: 46px; height: 46px; border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1.4rem; flex-shrink: 0;
+    }
+    .tcard-name {
+      font-weight: 700; font-size: 1rem; color: var(--text);
+      margin-bottom: 2px;
+    }
+    .tcard-cat {
+      font-size: 0.75rem; font-weight: 600;
+      letter-spacing: 0.5px; text-transform: uppercase;
+      border-radius: 999px; padding: 2px 9px;
+      display: inline-block;
+    }
+    .cat-kereta { background: #E3EEF9; color: #004B9F; }
+    .cat-bus    { background: #FDECEA; color: #B0040F; }
+
+    .tcard-body { padding: 1.1rem 1.4rem; }
+
+    .tcard-review {
+      font-size: 0.88rem; color: var(--muted); line-height: 1.65;
+      margin-bottom: 1rem;
+      font-style: italic;
+    }
+
+    .tcard-meta { display: flex; flex-direction: column; gap: 7px; }
+    .tmeta-row {
+      display: flex; align-items: flex-start; gap: 10px;
+      font-size: 0.83rem; color: var(--text);
+    }
+    .tmeta-icon { font-size: 0.9rem; flex-shrink: 0; margin-top: 1px; }
+    .tmeta-label { color: var(--muted); font-size: 0.78rem; margin-bottom: 1px; font-weight: 500; }
+
+    /* ── PROFIL ───────────────────────────────── */
+    #profil { background: var(--white); }
+
+    .profil-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 1.2rem;
+      margin-top: 2.5rem;
+    }
+
+    .profil-card {
+      background: var(--blue-lt);
+      border-radius: 16px;
+      padding: 1.5rem 1.2rem 1.3rem;
+      text-align: center;
+      border: 1.5px solid rgba(0,75,159,0.12);
+      transition: transform 0.2s, box-shadow 0.2s;
+      position: relative;
+      overflow: hidden;
+    }
+    .profil-card::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 4px;
+      background: linear-gradient(90deg, var(--blue), var(--red));
+    }
+    .profil-card:hover {
+      transform: translateY(-4px);
+      box-shadow: 0 10px 28px rgba(0,75,159,0.15);
+    }
+
+    .profil-avatar {
+      width: 80px; height: 80px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, var(--blue), var(--red));
+      display: flex; align-items: center; justify-content: center;
+      margin: 0 auto 0.9rem;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.6rem;
+      color: var(--white);
+      letter-spacing: 1px;
+      overflow: hidden;
+      border: 3px solid white;
+      box-shadow: 0 4px 14px rgba(0,75,159,0.2);
+    }
+    .profil-avatar img {
+      width: 100%; height: 100%;
+      object-fit: cover;
+      object-position: center top;
+      border-radius: 50%;
+      display: block;
+    }
+
+    .profil-no {
+      position: absolute; top: 12px; right: 12px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.1rem;
+      color: rgba(0,75,159,0.25);
+    }
+
+    .profil-name {
+      font-weight: 700;
+      font-size: 0.9rem;
+      color: var(--text);
+      line-height: 1.4;
+      margin-bottom: 5px;
+    }
+
+    .profil-nim {
+      font-size: 0.75rem;
+      color: var(--blue);
+      font-weight: 600;
+      letter-spacing: 0.3px;
+      background: rgba(0,75,159,0.1);
+      border-radius: 999px;
+      padding: 3px 10px;
+      display: inline-block;
+    }
+
+    /* ── PETA ─────────────────────────────────── */
+    #peta { background: var(--navy); padding: 4rem 2.5rem; }
+    #peta .section-title { color: var(--white); }
+    #peta .section-label { color: #FF6B78; }
+    #peta .section-sub   { color: rgba(255,255,255,0.55); }
+
+    .map-legend {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      margin: 1.5rem 0 1.8rem;
+    }
+    .legend-item {
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 8px;
+      padding: 6px 14px;
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.8);
+      font-weight: 500;
+    }
+    .legend-dot {
+      width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+    }
+
+    .map-frame-wrapper {
+      border-radius: 18px;
+      overflow: hidden;
+      border: 2px solid rgba(227,6,19,0.4);
+      box-shadow: 0 0 60px rgba(0,75,159,0.3), 0 0 0 1px rgba(255,255,255,0.05);
+      background: #111;
+    }
+
+    .map-frame-wrapper iframe {
+      width: 100%;
+      height: 620px;
+      display: block;
+      border: none;
+    }
+
+    .map-caption {
+      margin-top: 1rem;
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.35);
+      text-align: center;
+      font-style: italic;
+    }
+
+    /* ── FOOTER ───────────────────────────────── */
+    footer {
+      background: var(--navy);
+      border-top: 1px solid rgba(255,255,255,0.07);
+      padding: 2rem 2.5rem;
+      text-align: center;
+    }
+    .footer-inner {
+      max-width: 1200px; margin: 0 auto;
+      display: flex; align-items: center; justify-content: space-between;
+      flex-wrap: wrap; gap: 1rem;
+    }
+    .footer-logo {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 1.2rem;
+      letter-spacing: 2px;
+      color: var(--white);
+    }
+    .footer-logo span { color: var(--red); }
+    .footer-text {
+      font-size: 0.8rem;
+      color: rgba(255,255,255,0.35);
+    }
+    .footer-text a { color: rgba(255,255,255,0.55); text-decoration: none; }
+    .footer-badge {
+      font-size: 0.78rem;
+      color: rgba(255,255,255,0.4);
+      background: rgba(255,255,255,0.06);
+      border-radius: 6px;
+      padding: 4px 10px;
+    }
+
+    /* ── RESPONSIVE ───────────────────────────── */
+    @media (max-width: 768px) {
+      .hero-content { grid-template-columns: 1fr; gap: 2.5rem; }
+      .hero-right { grid-template-columns: 1fr 1fr; }
+      nav { padding: 0 1.2rem; }
+      .nav-links { gap: 1rem; }
+      .nav-links a { font-size: 0.75rem; }
+      section { padding: 3.5rem 1.2rem; }
+      #peta { padding: 3.5rem 1.2rem; }
+      .map-frame-wrapper iframe { height: 420px; }
+      .footer-inner { flex-direction: column; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav>
+    <div class="nav-logo">TRANS<span>JKT</span> MAP</div>
+    <ul class="nav-links">
+      <li><a href="#info">Info</a></li>
+      <li><a href="#profil">Kelompok</a></li>
+      <li><a href="#peta">Peta</a></li>
+    </ul>
+  </nav>
+
+  <!-- HERO -->
+  <section id="hero">
+    <div class="tracks">
+      <div class="track"></div>
+      <div class="track"></div>
+      <div class="track"></div>
+      <div class="track"></div>
+      <div class="track"></div>
+    </div>
+    <div class="hero-stripe"></div>
+
+    <div class="hero-content">
+      <div class="hero-left">
+        <div class="hero-eyebrow">Peta Interaktif · DKI Jakarta</div>
+        <h1 class="hero-title">
+          <span>PETA</span>
+          <span class="line-red">TRANSPORTASI</span>
+          <span class="line-blue">PUBLIK</span>
+          <span>JAKARTA</span>
+        </h1>
+        <p class="hero-desc">
+          Visualisasi persebaran jaringan transportasi umum DKI Jakarta — stasiun KAI, LRT, MRT, 
+          dan halte TransJakarta beserta rute jalurnya. Dibuat sebagai media informasi spasial 
+          berbasis WebGIS untuk mendukung perencanaan kota yang inklusif dan berkelanjutan.
+        </p>
+        <div class="hero-badges">
+          <div class="hbadge">
+            <div class="hbadge-dot" style="background:#E30613;"></div>
+            TransJakarta BRT
+          </div>
+          <div class="hbadge">
+            <div class="hbadge-dot" style="background:#004B9F;"></div>
+            MRT Jakarta
+          </div>
+          <div class="hbadge">
+            <div class="hbadge-dot" style="background:#F5A623;"></div>
+            LRT Jakarta
+          </div>
+          <div class="hbadge">
+            <div class="hbadge-dot" style="background:#27AE60;"></div>
+            KAI Commuter
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="stat-card">
+          <div class="stat-icon">🗺️</div>
+          <div class="stat-val">4</div>
+          <div class="stat-label">Moda Transportasi</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🚉</div>
+          <div class="stat-val">100+</div>
+          <div class="stat-label">Titik Stasiun & Halte</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">🛤️</div>
+          <div class="stat-val">300+</div>
+          <div class="stat-label">KM Jalur Terpetakan</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon">👥</div>
+          <div class="stat-val">13 Jt</div>
+          <div class="stat-label">Penduduk Terlayani</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="scroll-hint">
+      <span>SCROLL</span>
+      <span class="scroll-arrow">↓</span>
+    </div>
+  </section>
+
+  <!-- INFO TRANSPORTASI -->
+  <section id="info">
+    <div class="section-inner">
+      <div class="intro-text">
+        <div class="section-label">Transportasi Publik DKI Jakarta</div>
+        <h2 class="section-title">KENALI MODA TRANSPORTASI</h2>
+        <p class="section-sub">
+          Peta ini menampilkan persebaran empat moda transportasi publik utama di DKI Jakarta. 
+          Setiap moda memiliki karakteristik, koridor, dan jam operasional yang berbeda 
+          untuk melayani mobilitas warga ibu kota.
+        </p>
+      </div>
+
+      <div class="transport-grid">
+
+        <!-- KAI Commuter -->
+        <div class="tcard">
+          <div class="tcard-header">
+            <div class="tcard-icon" style="background:#E8F5E9;">🚆</div>
+            <div>
+              <div class="tcard-name">KAI Commuter</div>
+              <span class="tcard-cat cat-kereta">Kereta</span>
+            </div>
+          </div>
+          <div class="tcard-body">
+            <p class="tcard-review">
+              "Tulang punggung transportasi Jabodetabek dengan jangkauan terluas. 
+              Andalan jutaan komuter harian yang menghubungkan pinggiran ke pusat kota."
+            </p>
+            <div class="tcard-meta">
+              <div class="tmeta-row">
+                <span class="tmeta-icon">🕐</span>
+                <div>
+                  <div class="tmeta-label">Jam Operasional</div>
+                  04.00 – 24.00 WIB
+                </div>
+              </div>
+              <div class="tmeta-row">
+                <span class="tmeta-icon">📍</span>
+                <div>
+                  <div class="tmeta-label">Cakupan</div>
+                  Jabodetabek (7 Lini)
+                </div>
+              </div>
+              <div class="tmeta-row">
+                <span class="tmeta-icon">💰</span>
+                <div>
+                  <div class="tmeta-label">Tarif</div>
+                  Rp 3.000 – Rp 10.000
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- MRT Jakarta -->
+        <div class="tcard">
+          <div class="tcard-header">
+            <div class="tcard-icon" style="background:#E3EEF9;">🚇</div>
+            <div>
+              <div class="tcard-name">MRT Jakarta</div>
+              <span class="tcard-cat cat-kereta">Kereta</span>
+            </div>
+          </div>
+          <div class="tcard-body">
+            <p class="tcard-review">
+              "Transportasi modern berteknologi tinggi yang menghubungkan Lebak Bulus 
+              hingga Bundaran HI. Cepat, bersih, dan tepat waktu."
+            </p>
+            <div class="tcard-meta">
+              <div class="tmeta-row">
+                <span class="tmeta-icon">🕐</span>
+                <div>
+                  <div class="tmeta-label">Jam Operasional</div>
+                  05.00 – 24.00 WIB
+                </div>
+              </div>
+              <div class="tmeta-row">
+                <span class="tmeta-icon">📍</span>
+                <div>
+                  <div class="tmeta-label">Cakupan</div>
+                  Lebak Bulus – Kota (Fase 1 & 2)
+                </div>
+              </div>
+              <div class="tmeta-row">
+                <span class="tmeta-icon">💰</span>
+                <div>
+                  <div class="tmeta-label">Tarif</div>
+                  Rp 3.000 – Rp 14.000
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- LRT Jakarta -->
+        <div class="tcard">
+          <div class="tcard-header">
+            <div class="tcard-icon" style="background:#FFF8E1;">🚈</div>
+            <div>
+              <div class="tcard-name">LRT Jakarta</div>
+              <span class="tcard-cat cat-kereta">Kereta</span>
+            </div>
+          </div>
+          <div class="tcard-body">
+            <p class="tcard-review">
+              "Layanan kereta ringan elevated yang menghubungkan kawasan timur Jakarta. 
+              Solusi mobilitas warga Cibubur dan Bekasi menuju pusat kota."
+            </p>
+            <div class="tcard-meta">
+              <div class="tmeta-row">
+                <span class="tmeta-icon">🕐</span>
+                <div>
+                  <div class="tmeta-label">Jam Operasional</div>
+                  05.30 – 23.30 WIB
+                </div>
+              </div>
+              <div class="tmeta-row">
+                <span class="tmeta-icon">📍</span>
+                <div>
+                  <div class="tmeta-label">Cakupan</div>
+                  Pegangsaan Dua – Dukuh Atas
+                </div>
+              </div>
+              <div class="tmeta-row">
+                <span class="tmeta-icon">💰</span>
+                <div>
+                  <div class="tmeta-label">Tarif</div>
+                  Rp 5.000 per perjalanan
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TransJakarta -->
+        <div class="tcard">
+          <div class="tcard-header">
+            <div class="tcard-icon" style="background:#FDECEA;">🚌</div>
+            <div>
+              <div class="tcard-name">TransJakarta BRT</div>
+              <span class="tcard-cat cat-bus">Bus</span>
+            </div>
+          </div>
+          <div class="tcard-body">
+            <p class="tcard-review">
+              "Sistem BRT pertama di Asia Tenggara dengan jaringan koridor terlengkap. 
+              Menjangkau seluruh penjuru Jakarta 24 jam sehari."
+            </p>
+            <div class="tcard-meta">
+              <div class="tmeta-row">
+                <span class="tmeta-icon">🕐</span>
+                <div>
+                  <div class="tmeta-label">Jam Operasional</div>
+                  05.00 – 23.00 WIB (sebagian 24 jam)
+                </div>
+              </div>
+              <div class="tmeta-row">
+                <span class="tmeta-icon">📍</span>
+                <div>
+                  <div class="tmeta-label">Cakupan</div>
+                  260+ Koridor seluruh DKI Jakarta
+                </div>
+              </div>
+              <div class="tmeta-row">
+                <span class="tmeta-icon">💰</span>
+                <div>
+                  <div class="tmeta-label">Tarif</div>
+                  Rp 3.500 (flat)
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- PROFIL KELOMPOK -->
+  <section id="profil">
+    <div class="section-inner">
+      <div class="section-label">PWK Universitas Diponegoro · 2025</div>
+      <h2 class="section-title">KELOMPOK 7C</h2>
+      <p class="section-sub">
+        Peta interaktif ini disusun oleh mahasiswa Program Studi Perencanaan Wilayah dan Kota,
+        Fakultas Teknik, Universitas Diponegoro sebagai bagian dari tugas pemetaan spasial.
+      </p>
+
+      <div class="profil-grid">
+
+        <div class="profil-card">
+          <div class="profil-no">01</div>
+          <div class="profil-avatar">
+            <img
+              src="https://drive.google.com/uc?export=view&id=1VXUCTNUgNjV1Yqknk5DlDbYEc683Ct6G"
+              alt="Foto Aisyah Fayha Adilah"
+              onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=\"font-family:Bebas Neue,sans-serif;font-size:1.6rem;\">AF</span>'"
+            />
+          </div>
+          <div class="profil-name">Aisyah Fayha Adilah</div>
+          <div class="profil-nim">21040125120006</div>
+        </div>
+
+        <div class="profil-card">
+          <div class="profil-no">02</div>
+          <div class="profil-avatar">
+            <img
+              src="https://drive.google.com/uc?export=view&id=1nkmpDLmtyS9ZjescNSkuFxuTA9GBwdDy"
+              alt="Foto Femas Dwi Endyawan"
+              onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=\"font-family:Bebas Neue,sans-serif;font-size:1.6rem;\">FD</span>'"
+            />
+          </div>
+          <div class="profil-name">Femas Dwi Endyawan</div>
+          <div class="profil-nim">21040125120047</div>
+        </div>
+
+        <div class="profil-card">
+          <div class="profil-no">03</div>
+          <div class="profil-avatar">
+            <img
+              src="https://drive.google.com/uc?export=view&id=1zxDkOFrvUNuzehOW-i_NixoB7At6DvWR"
+              alt="Foto Farida Amalia"
+              onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=\"font-family:Bebas Neue,sans-serif;font-size:1.6rem;\">FA</span>'"
+            />
+          </div>
+          <div class="profil-name">Farida Amalia</div>
+          <div class="profil-nim">21040125120061</div>
+        </div>
+
+        <div class="profil-card">
+          <div class="profil-no">04</div>
+          <div class="profil-avatar">
+            <img
+              src="https://drive.google.com/uc?export=view&id=1NpKAY822-c9LY7ghnmJnZXG2lI_pONKy"
+              alt="Foto Muhammad Rafa Faraz Abertian"
+              onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=\"font-family:Bebas Neue,sans-serif;font-size:1.6rem;\">MR</span>'"
+            />
+          </div>
+          <div class="profil-name">Muhammad Rafa Faraz Abertian</div>
+          <div class="profil-nim">21040125130091</div>
+        </div>
+
+        <div class="profil-card">
+          <div class="profil-no">05</div>
+          <div class="profil-avatar">
+            <img
+              src="https://drive.google.com/uc?export=view&id=1DR1Myq4mC-2jUVUQyO8NmMfjYH8Wdq8f"
+              alt="Foto Eirene Dorothy Prasetyo"
+              onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=\"font-family:Bebas Neue,sans-serif;font-size:1.6rem;\">ED</span>'"
+            />
+          </div>
+          <div class="profil-name">Eirene Dorothy Prasetyo</div>
+          <div class="profil-nim">21040125140158</div>
+        </div>
+
+        <div class="profil-card">
+          <div class="profil-no">06</div>
+          <div class="profil-avatar">
+            <img
+              src="https://drive.google.com/uc?export=view&id=13JruwyNHKmt-uEjlmcyP_Kqh08GVvnbC"
+              alt="Foto Fathan Akbar Rachbini"
+              onerror="this.style.display='none'; this.parentElement.innerHTML='<span style=\"font-family:Bebas Neue,sans-serif;font-size:1.6rem;\">FN</span>'"
+            />
+          </div>
+          <div class="profil-name">Fathan Akbar Rachbini</div>
+          <div class="profil-nim">21040125140215</div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- PETA INTERAKTIF -->
+  <section id="peta">
+    <div class="section-inner">
+      <div class="section-label">WebGIS · QGIS2Web · Leaflet.js</div>
+      <h2 class="section-title">PETA INTERAKTIF</h2>
+      <p class="section-sub">
+        Gunakan peta di bawah untuk menjelajahi persebaran stasiun, halte, dan rute 
+        transportasi publik DKI Jakarta. Klik titik atau jalur untuk informasi detail.
+      </p>
+
+      <div class="map-legend">
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#27AE60;"></div>
+          KAI Commuter
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#004B9F;"></div>
+          MRT Jakarta
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#F5A623;"></div>
+          LRT Jakarta
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#E30613;"></div>
+          TransJakarta BRT
+        </div>
+        <div class="legend-item">
+          <div class="legend-dot" style="background:#888;"></div>
+          Rute / Jalur
+        </div>
+      </div>
+
+      <div class="map-frame-wrapper">
+        <iframe
+          src="peta/index.html"
+          title="Peta Transportasi Publik DKI Jakarta — Kelompok 7C"
+          allowfullscreen
+          loading="lazy">
+        </iframe>
+      </div>
+      <p class="map-caption">
+        Peta dikembangkan menggunakan QGIS → qgis2web (Leaflet.js) · Data: OSM, BPTJ, KAI, MRT Jakarta, TransJakarta
+      </p>
+
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-logo">TRANS<span>JKT</span> MAP</div>
+      <div class="footer-text">
+        © 2025 Kelompok 7C · PWK Universitas Diponegoro ·
+        <a href="http://publictransportiot7c.netlify.app/" target="_blank">publictransportiot7c.netlify.app</a>
+      </div>
+      <div class="footer-badge">Tugas Pemetaan Spasial 2025</div>
+    </div>
+  </footer>
+
+</body>
+</html>
